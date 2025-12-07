@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lost & Found Portal</title>
+
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin:0; padding:0;
+    background: linear-gradient(135deg,#74ebd5,#ACB6E5);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+  }
+
+  /* LOGIN PAGE */
+  #loginPage {
+    width:400px; margin-top:80px;
+    background: rgba(255,255,255,0.95);
+    padding:40px;
+    border-radius:20px;
+    box-shadow:0 15px 30px rgba(0,0,0,0.2);
+    text-align:center;
+  }
+  #loginPage input {
+    width:100%; padding:12px; margin:12px 0; border-radius:12px; border:1px solid #ccc;
+  }
+  #loginPage button {
+    width:100%; padding:12px; border:none; border-radius:12px; background:#007bff; color:#fff;
+    font-weight:bold; cursor:pointer; margin-top:10px;
+  }
+
+  h1,h2 { margin:0; }
+
+  /* DASHBOARD */
+  #dashboard { width:90%; max-width:1100px; margin:40px auto; display:none; }
+  .nav {
+    display:flex; justify-content:space-between; align-items:center;
+    background:#0056b3; color:#fff; padding:15px 30px; border-radius:20px 20px 0 0;
+  }
+  .nav button { border:none; border-radius:12px; padding:8px 16px; background:#dc3545; color:#fff; cursor:pointer; }
+
+  .container { background: rgba(255,255,255,0.95); border-radius:20px; padding:30px; }
+
+  .tabs { display:flex; margin-bottom:20px; gap:10px; }
+  .tab { padding:12px 25px; cursor:pointer; border-radius:15px 15px 0 0; background:#f0f0f0; font-weight:bold; }
+  .tab.active { background:#007bff; color:#fff; }
+  .tab-content { display:none; }
+  .tab-content.active { display:block; }
+
+  input, textarea, select { width:100%; padding:12px; margin:10px 0; border-radius:12px; border:1px solid #ccc; }
+  button { border:none; border-radius:12px; padding:12px 20px; background:#007bff; color:#fff; cursor:pointer; }
+
+  .drag-drop { border:2px dashed #007bff; border-radius:15px; padding:25px; text-align:center; color:#007bff; cursor:pointer; }
+
+  .list div {
+    background:#f9f9f9; border-radius:15px; padding:15px; margin-bottom:15px;
+    display:flex; justify-content:space-between; align-items:flex-start;
+  }
+  .item-info img { max-width:120px; margin-top:10px; border-radius:12px; cursor:pointer; }
+  .delete-btn { background:#dc3545; color:#fff; padding:8px 12px; border-radius:12px; }
+  .edit-btn { background:#ffc107; color:#fff; padding:8px 12px; border-radius:12px; }
+
+  #lightbox { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); justify-content:center; align-items:center; }
+  #lightbox img { max-width:90%; max-height:90%; border-radius:15px; }
+</style>
+</head>
+
+<body>
+
+<div id="app">
+
+  <!-- LOGIN PAGE -->
+  <div id="loginPage">
+    <h1>Lost & Found</h1>
+    <p>Please login</p>
+    <input id="loginUser" placeholder="Username">
+    <input id="loginPass" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p style="color:#666; margin-top:10px;">Default: <code>admin</code> / <code>123</code></p>
+  </div>
+
+  <!-- DASHBOARD PAGE -->
+  <div id="dashboard">
+
+    <div class="nav">
+      <div>Lost & Found Dashboard</div>
+      <div>
+        <span id="welcome"></span>
+        <button id="logoutBtn">Logout</button>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="tabs">
+        <div class="tab active" data-tab="addItemTab">Add Item</div>
+        <div class="tab" data-tab="allItemsTab">All Items</div>
+      </div>
+
+      <!-- ADD ITEM TAB -->
+      <div id="addItemTab" class="tab-content active">
+        <input id="itemName" placeholder="Item Name">
+        <input id="itemLocation" placeholder="Location Found/Lost">
+        <select id="itemType">
+          <option value="lost">Lost</option>
+          <option value="found">Found</option>
+        </select>
+        <textarea id="itemDescription" placeholder="Short Description"></textarea>
+
+        <div class="drag-drop" id="dragDrop">Drag & Drop Image or Click</div>
+        <input type="file" id="itemImage" accept="image/*" style="display:none;">
+
+        <button id="addItemBtn">Add Item</button>
+      </div>
+
+      <!-- ALL ITEMS TAB -->
+      <div id="allItemsTab" class="tab-content">
+        <input id="searchInput" placeholder="Search by name or location">
+        <div class="category-section">
+          <h3>Lost Items (<span id="lostCount">0</span>)</h3>
+          <div id="lostList" class="list"></div>
+        </div>
+        <div class="category-section">
+          <h3>Found Items (<span id="foundCount">0</span>)</h3>
+          <div id="foundList" class="list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div id="lightbox"><img id="lightboxImg"></div>
+
+</div>
+
+<script>
+/* ---------------- LOGIN LOGIC ---------------- */
+function login() {
+  let user = document.getElementById("loginUser").value;
+  let pass = document.getElementById("loginPass").value;
+
+  if(user === "admin" && pass === "123") {
+    document.getElementById("loginPage").style.display = "none";
+    document.getElementById("dashboard").style.display = "block";
+    document.getElementById("welcome").textContent = "Welcome, " + user;
+  } else {
+    alert("Invalid Username or Password");
+  }
+}
+
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("loginPage").style.display = "block";
+});
+
+/* ---------------- DASHBOARD FUNCTIONALITY ---------------- */
+
+const tabs = document.querySelectorAll('.tab');
+const tabContents = document.querySelectorAll('.tab-content');
+tabs.forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    tabs.forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    tabContents.forEach(tc=>tc.classList.remove('active'));
+    document.getElementById(tab.getAttribute('data-tab')).classList.add('active');
+  });
+});
+
+/* DRAG & DROP IMAGE */
+const dragDrop = document.getElementById('dragDrop');
+const itemImageInput = document.getElementById('itemImage');
+
+dragDrop.addEventListener('click', ()=> itemImageInput.click());
+dragDrop.addEventListener('dragover', e=>{ e.preventDefault(); dragDrop.classList.add('dragover'); });
+dragDrop.addEventListener('dragleave', ()=> dragDrop.classList.remove('dragover'));
+dragDrop.addEventListener('drop', e=>{
+  e.preventDefault(); dragDrop.classList.remove('dragover');
+  itemImageInput.files = e.dataTransfer.files;
+});
+
+/* ADD ITEM */
+let items = [];
+
+document.getElementById('addItemBtn').addEventListener('click', ()=>{
+  const name=document.getElementById('itemName').value;
+  const location=document.getElementById('itemLocation').value;
+  const type=document.getElementById('itemType').value;
+  const desc=document.getElementById('itemDescription').value;
+  const file=itemImageInput.files[0];
+
+  if(!name || !location || !desc){ alert("Fill all fields!"); return; }
+
+  const handleAdd = imageData => {
+    items.push({name, location, type, desc, image:imageData});
+    renderItems();
+    document.querySelector('.tab[data-tab="allItemsTab"]').click();
+  };
+
+  if(file){
+    const reader=new FileReader();
+    reader.onload=e=>handleAdd(e.target.result);
+    reader.readAsDataURL(file);
+  } else handleAdd(null);
+
+  document.getElementById('itemName').value="";
+  document.getElementById('itemLocation').value="";
+  document.getElementById('itemDescription').value="";
+  itemImageInput.value="";
+});
+
+/* RENDER ITEMS */
+function renderItems(){
+  const query=document.getElementById("searchInput").value.toLowerCase();
+  const lostList=document.getElementById("lostList");
+  const foundList=document.getElementById("foundList");
+
+  lostList.innerHTML=""; foundList.innerHTML="";
+  let lost=0, found=0;
+
+  items.forEach((item,index)=>{
+    if(query && !item.name.toLowerCase().includes(query) && !item.location.toLowerCase().includes(query)) return;
+
+    const div=document.createElement("div");
+    const info=document.createElement("div");
+    info.className="item-info";
+    info.innerHTML=`<b>${item.name}</b><br>Location: ${item.location}<br>${item.desc}`;
+
+    if(item.image){
+      const img=document.createElement("img");
+      img.src=item.image;
+      img.onclick=()=>{ 
+        document.getElementById("lightboxImg").src=item.image;
+        document.getElementById("lightbox").style.display="flex";
+      };
+      info.appendChild(img);
+    }
+
+    const edit=document.createElement("button");
+    edit.className="edit-btn";
+    edit.textContent="Edit";
+    edit.onclick=()=>{
+      document.getElementById("itemName").value=item.name;
+      document.getElementById("itemLocation").value=item.location;
+      document.getElementById("itemDescription").value=item.desc;
+      document.getElementById("itemType").value=item.type;
+      items.splice(index,1);
+      renderItems();
+      document.querySelector('.tab[data-tab="addItemTab"]').click();
+    };
+
+    const del=document.createElement("button");
+    del.className="delete-btn";
+    del.textContent="Delete";
+    del.onclick=()=>{ items.splice(index,1); renderItems(); };
+
+    div.appendChild(info);
+    div.appendChild(edit);
+    div.appendChild(del);
+
+    if(item.type==="lost"){ lostList.appendChild(div); lost++; }
+    else { foundList.appendChild(div); found++; }
+  });
+
+  document.getElementById("lostCount").textContent=lost;
+  document.getElementById("foundCount").textContent=found;
+}
+
+document.getElementById("searchInput").addEventListener("input",renderItems);
+
+/* LIGHTBOX CLOSE */
+document.getElementById("lightbox").addEventListener("click", ()=> {
+  document.getElementById("lightbox").style.display="none";
+});
+</script>
+
+</body>
+</html>
